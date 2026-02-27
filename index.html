@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="FrameForge — A free, browser-based 2D animation studio. Draw frame by frame with onion skinning, multiple brushes, and export your animation as video.">
+<meta property="og:title" content="FrameForge 2D Animation Studio">
+<meta property="og:description" content="A free, browser-based 2D animation studio with onion skinning, multiple brushes, and video export.">
+<meta property="og:type" content="website">
+<title>FrameForge — 2D Animation Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════
+   RESET + TOKENS
+════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+:root {
+  /* Backgrounds */
+  --bg:    #0e0e12;
+  --bg-2:  #14141a;
+  --bg-3:  #1c1c24;
+  --bg-4:  #23232d;
+  --bg-5:  #2c2c38;
+
+  /* Borders */
+  --bdr:   #2e2e3c;
+  --bdr-2: #3a3a4a;
+
+  /* Accent — warm amber/gold */
+  --a:     #e8a435;
+  --a-dim: rgba(232,164,53,0.18);
+  --a-h:   #f0bb5c;
+
+  /* Accent 2 — teal for secondary */
+  --a2:    #3dd6c0;
+  --a2-dim:rgba(61,214,192,0.15);
+
+  /* Text */
+  --t:     #e8e8f0;
+  --t-2:   #8888a0;
+  --t-3:   #50505f;
+
+  /* Semantic */
+  --green: #4dba7f;
+  --red:   #e05a5a;
+  --blue:  #5599ee;
+  --pur:   #9b6aee;
+
+  /* UI */
+  --radius: 7px;
+  --radius-sm: 4px;
+  --ease: 0.15s ease;
+
+  /* Font */
+  --font-ui: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+
+  /* Sidebar width */
+  --side-w: 220px;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--t);
+  display: grid;
+  grid-template-rows: 48px 1fr 155px;
+  height: 100vh;
+}
+
+/* ════════════════════════════════════════════
+   CUSTOM SCROLLBAR
+════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-2); }
+::-webkit-scrollbar-thumb { background: var(--bdr-2); border-radius: 3px; }
+
+/* ════════════════════════════════════════════
+   CUSTOM RANGE SLIDERS
+════════════════════════════════════════════ */
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-5);
+  cursor: pointer;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--a);
+  border: 2px solid var(--bg-2);
+  box-shadow: 0 0 0 0 var(--a-dim);
+  transition: box-shadow var(--ease), transform var(--ease);
+  cursor: grab;
+}
+input[type=range]::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.2);
+  box-shadow: 0 0 0 5px var(--a-dim);
+}
+input[type=range]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--a);
+  border: 2px solid var(--bg-2);
+  cursor: grab;
+}
+
+/* ════════════════════════════════════════════
+   TOPBAR
+════════════════════════════════════════════ */
+#topbar {
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--bdr);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.brand {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--a);
+  letter-spacing: -0.5px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.brand em { color: var(--t-2); font-style: normal; font-size: 11px; margin-left: 4px; }
+
+.vsep { width: 1px; height: 22px; background: var(--bdr); margin: 0 3px; flex-shrink: 0; }
+
+.tb-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--t-2);
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+.tb-btn:hover { background: var(--bg-4); color: var(--t); border-color: var(--bdr); }
+.tb-btn.danger:hover { background: rgba(224,90,90,0.1); color: var(--red); border-color: var(--red); }
+.tb-btn.primary { background: var(--a); color: var(--bg); border-color: var(--a); font-weight: 700; }
+.tb-btn.primary:hover { background: var(--a-h); filter: none; }
+
+.play-cluster { display: flex; gap: 3px; align-items: center; }
+#playBtn {
+  background: var(--green);
+  color: var(--bg);
+  border-color: var(--green);
+  font-weight: 700;
+  padding: 4px 14px;
+}
+#playBtn:hover { filter: brightness(1.12); }
+#playBtn.paused { background: var(--a2); border-color: var(--a2); }
+
+.fps-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--t-2); }
+.fps-row input { width: 72px; }
+#fpsVal { font-family: var(--font-mono); color: var(--t); min-width: 24px; font-size: 12px; }
+
+.tb-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+.onion-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-4);
+  border: 1px solid var(--bdr);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: var(--t-2);
+  cursor: pointer;
+}
+.onion-pill input { width: 14px; height: 14px; accent-color: var(--a); cursor: pointer; }
+.onion-pill.on { border-color: var(--a-dim); color: var(--a); }
+
+.frame-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--t-3);
+  white-space: nowrap;
+}
+.frame-badge strong { color: var(--t); }
+
+/* ════════════════════════════════════════════
+   MAIN AREA
+════════════════════════════════════════════ */
+#mainArea {
+  display: grid;
+  grid-template-columns: var(--side-w) 1fr;
+  overflow: hidden;
+  flex: 1;
+}
+
+/* ════════════════════════════════════════════
+   SIDEBAR
+════════════════════════════════════════════ */
+#sidebar {
+  background: var(--bg-2);
+  border-right: 1px solid var(--bdr);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Tab switcher */
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--bdr);
+  flex-shrink: 0;
+}
+.tab-btn {
+  flex: 1;
+  padding: 9px 4px;
+  font-size: 10px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: none;
+  border: none;
+  color: var(--t-3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: var(--ease);
+}
+.tab-btn:hover { color: var(--t-2); }
+.tab-btn.active { color: var(--a); border-bottom-color: var(--a); }
+
+.tab-panel { display: none; flex-direction: column; flex: 1; }
+.tab-panel.active { display: flex; }
+
+/* Sections */
+.sec {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--bdr);
+}
+.sec-title {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--t-3);
+  margin-bottom: 9px;
+}
+
+/* Tool grid */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 2px;
+  background: var(--bg-3);
+  border: 1px solid var(--bdr);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--t-2);
+  transition: var(--ease);
+  user-select: none;
+}
+.tool-btn .ico { font-size: 16px; line-height: 1; display: block; }
+.tool-btn:hover { background: var(--bg-4); color: var(--t); border-color: var(--bdr-2); }
+.tool-btn.active {
+  background: var(--a-dim);
+  border-color: var(--a);
+  color: var(--a);
+}
+
+/* Slider rows */
+.srow {
+  margin-bottom: 9px;
+}
+.srow:last-child { margin-bottom: 0; }
+.slabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--t-2);
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+.slabel .val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--t);
+  background: var(--bg-4);
+  padding: 1px 6px;
+  border-radius: 3px;
+  min-width: 32px;
+  text-align: center;
+}
+
+/* Brush preview */
+#brushPreview {
+  width: 100%;
+  height: 50px;
+  background: var(--bg-3);
+  border: 1px solid var(--bdr);
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+#brushPreviewCanvas { display: block; }
+
+/* Color section */
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.color-swatch-big {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--bdr-2);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color var(--ease);
+}
+.color-swatch-big:hover { border-color: var(--a); }
+.color-swatch-big input[type=color] {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0; cursor: pointer;
+}
+.color-inputs { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.hex-input {
+  width: 100%;
+  background: var(--bg-4);
+  border: 1px solid var(--bdr);
+  border-radius: var(--radius-sm);
+  color: var(--t);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  padding: 5px 8px;
+  transition: border-color var(--ease);
+}
+.hex-input:focus { outline: none; border-color: var(--a); }
+
+.pal-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.sw {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.05);
+  transition: transform var(--ease), border-color var(--ease);
+  position: relative;
+}
+.sw:hover { transform: scale(1.25); z-index: 2; border-color: rgba(255,255,255,0.3); }
+.sw.active { border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+
+.recent-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--t-3); margin-bottom: 4px; font-weight: 700; }
+.recent-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+
+/* Onion settings */
+.onion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.onion-item { display: flex; flex-direction: column; gap: 3px; }
+.onion-item label { font-size: 10px; color: var(--t-2); font-weight: 600; }
+.onion-num {
+  background: var(--bg-4);
+  border: 1px solid var(--bdr);
+  border-radius: var(--radius-sm);
+  color: var(--t);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 6px;
+  text-align: center;
+  width: 100%;
+}
+.onion-num:focus { outline: none; border-color: var(--a); }
+
+/* Toggles (symmetry, grid) */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--t-2);
+}
+.toggle-switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-5);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background var(--ease);
+  border: 1px solid var(--bdr);
+}
+.toggle-track::before {
+  content: '';
+  position: absolute;
+  width: 12px; height: 12px;
+  left: 2px; top: 50%;
+  transform: translateY(-50%);
+  background: var(--t-3);
+  border-radius: 50%;
+  transition: left var(--ease), background var(--ease);
+}
+.toggle-switch input:checked + .toggle-track { background: var(--a-dim); border-color: var(--a); }
+.toggle-switch input:checked + .toggle-track::before { left: 18px; background: var(--a); }
+
+/* Canvas size select */
+.canvas-select {
+  width: 100%;
+  background: var(--bg-4);
+  border: 1px solid var(--bdr);
+  border-radius: var(--radius-sm);
+  color: var(--t);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 6px 8px;
+  cursor: pointer;
+  margin-bottom: 7px;
+}
+.canvas-select:focus { outline: none; border-color: var(--a); }
+.apply-btn {
+  width: 100%;
+  background: var(--bg-4);
+  border: 1px solid var(--bdr-2);
+  color: var(--t-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.apply-btn:hover { background: var(--bg-5); color: var(--t); border-color: var(--a); }
+
+/* ════════════════════════════════════════════
+   CANVAS AREA
+════════════════════════════════════════════ */
+#canvasArea {
+  position: relative;
+  background: #090909;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Dot-grid background */
+#canvasArea::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--bdr) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.c-stack {
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px var(--bdr-2), 0 12px 60px rgba(0,0,0,0.7);
+  border-radius: 2px;
+}
+.c-stack canvas { position: absolute; top: 0; left: 0; }
+#checkerCanvas { position: relative; border-radius: 2px; }
+#onionCanvas   { pointer-events: none; border-radius: 2px; }
+#gridCanvas    { pointer-events: none; border-radius: 2px; }
+#drawCanvas    { border-radius: 2px; }
+#previewCanvas { pointer-events: none; border-radius: 2px; }
+
+/* Brush cursor dot */
+#brushCursor {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.7);
+  mix-blend-mode: difference;
+  transform: translate(-50%, -50%);
+  z-index: 999;
+  transition: width 0.1s, height 0.1s;
+  display: none;
+}
+
+#statusBar {
+  position: absolute;
+  bottom: 7px; right: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--t-3);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ════════════════════════════════════════════
+   TIMELINE
+════════════════════════════════════════════ */
+#timeline {
+  background: var(--bg-2);
+  border-top: 1px solid var(--bdr);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+}
+
+#tl-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--bdr);
+  flex-shrink: 0;
+}
+.tl-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--bg-4);
+  border: 1px solid var(--bdr);
+  color: var(--t-2);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+  white-space: nowrap;
+}
+.tl-btn:hover { background: var(--bg-5); color: var(--t); border-color: var(--bdr-2); }
+.tl-btn.add:hover { background: rgba(77,186,127,0.12); color: var(--green); border-color: var(--green); }
+.tl-btn.del:hover { background: rgba(224,90,90,0.12); color: var(--red); border-color: var(--red); }
+.tl-btn.dup:hover { background: rgba(85,153,238,0.12); color: var(--blue); border-color: var(--blue); }
+.tl-spacer { margin-left: auto; }
+.tl-export { background: var(--a-dim); border-color: var(--a); color: var(--a); }
+.tl-export:hover { background: var(--a); color: var(--bg); }
+.tl-export-v { background: rgba(61,214,192,0.12); border-color: var(--a2); color: var(--a2); }
+.tl-export-v:hover { background: var(--a2); color: var(--bg); }
+
+#frameStrip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.f-thumb {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+.f-thumb canvas {
+  display: block;
+  border: 2px solid var(--bg-5);
+  border-radius: 3px;
+  transition: border-color var(--ease);
+  background: #0a0a0e;
+}
+.f-thumb.active canvas { border-color: var(--a); box-shadow: 0 0 0 1px var(--a); }
+.f-thumb:hover:not(.active) canvas { border-color: var(--bdr-2); }
+.f-num {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--t-3);
+  font-weight: 500;
+}
+.f-thumb.active .f-num { color: var(--a); }
+
+/* ════════════════════════════════════════════
+   SHORTCUTS PANEL
+════════════════════════════════════════════ */
+#kbd-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 168px;
+  background: var(--bg-3);
+  border: 1px solid var(--bdr-2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  z-index: 100;
+  display: none;
+  pointer-events: none;
+  min-width: 200px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+#kbd-panel.show { display: block; }
+#kbd-panel h4 { font-size: 12px; color: var(--t); margin-bottom: 8px; font-weight: 700; }
+#kbd-panel ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+#kbd-panel li { display: flex; justify-content: space-between; gap: 14px; font-size: 11px; color: var(--t-2); }
+kbd {
+  background: var(--bg-5);
+  border: 1px solid var(--bdr-2);
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--t);
+}
+
+/* ════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════ */
+#toast {
+  position: fixed;
+  bottom: 168px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--bg-4);
+  border: 1px solid var(--bdr-2);
+  color: var(--t);
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 200;
+  transition: opacity 0.25s, transform 0.25s;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ════════════════════════════════════════════
+   MISC
+════════════════════════════════════════════ */
+button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+input:focus-visible  { outline: 2px solid var(--a); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<!-- Brush cursor overlay -->
+<div id="brushCursor"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="kbd-panel" aria-label="Keyboard shortcuts">
+  <h4>⌨ Shortcuts</h4>
+  <ul>
+    <li><span>Brush</span><kbd>B</kbd></li>
+    <li><span>Eraser</span><kbd>E</kbd></li>
+    <li><span>Fill</span><kbd>F</kbd></li>
+    <li><span>Line</span><kbd>L</kbd></li>
+    <li><span>Rect</span><kbd>R</kbd></li>
+    <li><span>Eyedropper</span><kbd>I</kbd></li>
+    <li><span>Play / Pause</span><kbd>Space</kbd></li>
+    <li><span>Prev / Next</span><kbd>, .</kbd></li>
+    <li><span>Add Frame</span><kbd>A</kbd></li>
+    <li><span>Duplicate</span><kbd>D</kbd></li>
+    <li><span>Delete Frame</span><kbd>X</kbd></li>
+    <li><span>Undo / Redo</span><kbd>Ctrl Z/Y</kbd></li>
+    <li><span>Clear Frame</span><kbd>Del</kbd></li>
+    <li><span>Brush Size ±</span><kbd>[ ]</kbd></li>
+  </ul>
+</div>
+
+<!-- ════════════════════ TOPBAR ════════════════════ -->
+<header id="topbar" role="banner">
+  <div class="brand">FrameForge<em>2D</em></div>
+  <div class="vsep"></div>
+
+  <button class="tb-btn" id="newBtn">📄 New</button>
+  <button class="tb-btn danger" id="clearBtn">🗑 Clear</button>
+  <div class="vsep"></div>
+  <button class="tb-btn" id="undoBtn">↩ Undo</button>
+  <button class="tb-btn" id="redoBtn">↪ Redo</button>
+  <div class="vsep"></div>
+
+  <div class="play-cluster">
+    <button class="tb-btn" id="prevBtn">◀</button>
+    <button class="tb-btn primary" id="playBtn">▶ Play</button>
+    <button class="tb-btn" id="nextBtn">▶▶</button>
+  </div>
+
+  <div class="fps-row">
+    <span>FPS</span>
+    <input type="range" id="fpsSlider" min="1" max="30" value="12">
+    <span id="fpsVal">12</span>
+  </div>
+
+  <div class="tb-right">
+    <label class="onion-pill" id="onionPill">
+      <input type="checkbox" id="onionToggle" checked>
+      <span>👁 Onion</span>
+    </label>
+    <button class="tb-btn" id="kbdBtn">⌨</button>
+    <div class="frame-badge" id="frameBadge">Frame <strong>1</strong> / 1</div>
+  </div>
+</header>
+
+<!-- ════════════════════ MAIN ════════════════════ -->
+<main id="mainArea">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" role="tab" data-tab="tools">Tools</button>
+      <button class="tab-btn" role="tab" data-tab="color">Color</button>
+      <button class="tab-btn" role="tab" data-tab="anim">Anim</button>
+      <button class="tab-btn" role="tab" data-tab="canvas">Canvas</button>
+    </nav>
+
+    <!-- TOOLS TAB -->
+    <div class="tab-panel active" id="tab-tools">
+      <div class="sec">
+        <div class="sec-title">Tool</div>
+        <div class="tool-grid" id="toolGrid">
+          <button class="tool-btn active" data-tool="round"  title="Round brush (B)">  <span class="ico">⬤</span>Round</button>
+          <button class="tool-btn" data-tool="pencil"        title="Pencil (B)">        <span class="ico">✏️</span>Pencil</button>
+          <button class="tool-btn" data-tool="soft"          title="Airbrush (B)">      <span class="ico">💨</span>Soft</button>
+          <button class="tool-btn" data-tool="marker"        title="Marker">            <span class="ico">🖊</span>Marker</button>
+          <button class="tool-btn" data-tool="spray"         title="Spray">             <span class="ico">🌫</span>Spray</button>
+          <button class="tool-btn" data-tool="calligraphy"   title="Calligraphy">       <span class="ico">🖋</span>Calli</button>
+          <button class="tool-btn" data-tool="pixel"         title="Pixel brush">       <span class="ico">▪</span>Pixel</button>
+          <button class="tool-btn" data-tool="eraser"        title="Eraser (E)">        <span class="ico">⬜</span>Eraser</button>
+          <button class="tool-btn" data-tool="fill"          title="Flood fill (F)">    <span class="ico">🪣</span>Fill</button>
+          <button class="tool-btn" data-tool="line"          title="Line (L)">          <span class="ico">╱</span>Line</button>
+          <button class="tool-btn" data-tool="rect"          title="Rectangle (R)">     <span class="ico">▭</span>Rect</button>
+          <button class="tool-btn" data-tool="pick"          title="Eyedropper (I)">    <span class="ico">💉</span>Pick</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Brush Preview</div>
+        <div id="brushPreview">
+          <canvas id="brushPreviewCanvas" width="196" height="46"></canvas>
+        </div>
+        <div class="srow">
+          <div class="slabel">Size <div class="val" id="sizeVal">8</div></div>
+          <input type="range" id="sizeSlider" min="1" max="100" value="8">
+        </div>
+        <div class="srow">
+          <div class="slabel">Opacity <div class="val" id="opacVal">100</div></div>
+          <input type="range" id="opacSlider" min="1" max="100" value="100">
+        </div>
+        <div class="srow">
+          <div class="slabel">Hardness <div class="val" id="hardVal">80</div></div>
+          <input type="range" id="hardSlider" min="0" max="100" value="80">
+        </div>
+        <div class="srow">
+          <div class="slabel">Spacing <div class="val" id="spaceVal">15</div></div>
+          <input type="range" id="spaceSlider" min="1" max="60" value="15">
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Extras</div>
+        <div class="toggle-row">
+          <span>Symmetry X</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="symXToggle">
+            <div class="toggle-track"></div>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>Symmetry Y</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="symYToggle">
+            <div class="toggle-track"></div>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>Grid Overlay</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="gridToggle">
+            <div class="toggle-track"></div>
+          </label>
+        </div>
+        <div class="srow" style="margin-top:8px">
+          <div class="slabel">Grid Size <div class="val" id="gridSizeVal">32</div></div>
+          <input type="range" id="gridSizeSlider" min="8" max="128" value="32" step="4">
+        </div>
+      </div>
+    </div>
+
+    <!-- COLOR TAB -->
+    <div class="tab-panel" id="tab-color">
+      <div class="sec">
+        <div class="sec-title">Current Color</div>
+        <div class="color-row">
+          <div class="color-swatch-big" id="colorSwatch">
+            <input type="color" id="colorPicker" value="#ffffff">
+          </div>
+          <div class="color-inputs">
+            <input class="hex-input" id="hexInput" type="text" value="#ffffff" maxlength="7" spellcheck="false" placeholder="#ffffff">
+          </div>
+        </div>
+        <div class="pal-grid" id="palette"></div>
+        <div class="recent-label">Recent</div>
+        <div class="recent-grid" id="recentGrid"></div>
+      </div>
+    </div>
+
+    <!-- ANIM TAB -->
+    <div class="tab-panel" id="tab-anim">
+      <div class="sec">
+        <div class="sec-title">Onion Skin</div>
+        <div class="onion-grid">
+          <div class="onion-item">
+            <label for="onionPrevN">Prev frames</label>
+            <input class="onion-num" type="number" id="onionPrevN" value="2" min="0" max="8">
+          </div>
+          <div class="onion-item">
+            <label for="onionNextN">Next frames</label>
+            <input class="onion-num" type="number" id="onionNextN" value="1" min="0" max="8">
+          </div>
+        </div>
+        <div class="srow" style="margin-top:8px">
+          <div class="slabel">Opacity <div class="val" id="onionOpacVal">40</div></div>
+          <input type="range" id="onionOpacSlider" min="5" max="90" value="40">
+        </div>
+      </div>
+    </div>
+
+    <!-- CANVAS TAB -->
+    <div class="tab-panel" id="tab-canvas">
+      <div class="sec">
+        <div class="sec-title">Canvas Size</div>
+        <select class="canvas-select" id="canvasSizeSelect">
+          <option value="800x500">800 × 500</option>
+          <option value="1280x720">1280 × 720 (HD)</option>
+          <option value="640x480">640 × 480</option>
+          <option value="1920x1080">1920 × 1080 (Full HD)</option>
+          <option value="500x500">500 × 500 (Square)</option>
+          <option value="320x180">320 × 180 (Small)</option>
+        </select>
+        <button class="apply-btn" id="applyCanvasBtn">Apply (clears frames)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CANVAS AREA -->
+  <section id="canvasArea" aria-label="Drawing canvas">
+    <div class="c-stack" id="cStack">
+      <canvas id="checkerCanvas"></canvas>
+      <canvas id="onionCanvas"></canvas>
+      <canvas id="gridCanvas"></canvas>
+      <canvas id="drawCanvas" tabindex="0" aria-label="Drawing area"></canvas>
+      <canvas id="previewCanvas"></canvas>
+    </div>
+    <div id="statusBar">x:0 y:0</div>
+  </section>
+
+</main>
+
+<!-- ════════════════════ TIMELINE ════════════════════ -->
+<footer id="timeline">
+  <div id="tl-toolbar">
+    <button class="tl-btn add" id="addFrameBtn">+ Add</button>
+    <button class="tl-btn dup" id="dupFrameBtn">⧉ Dup</button>
+    <button class="tl-btn del" id="delFrameBtn">✕ Del</button>
+    <button class="tl-btn"    id="mvLeftBtn">◀ Move</button>
+    <button class="tl-btn"    id="mvRightBtn">Move ▶</button>
+    <div class="tl-spacer"></div>
+    <button class="tl-btn tl-export"   id="exportPngBtn">📷 PNG</button>
+    <button class="tl-btn tl-export-v" id="exportVidBtn">🎬 Video</button>
+  </div>
+  <div id="frameStrip" role="list" aria-label="Animation frames"></div>
+</footer>
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+const THUMB_W = 90, THUMB_H = 56;
+
+const PALETTE = [
+  '#ffffff','#d4d4d4','#888888','#404040','#111111',
+  '#ff4545','#ff8c3a','#ffd742','#77cc44','#44cc88',
+  '#3dccd4','#4488ff','#8855ff','#cc44cc','#ff4488',
+  '#ffa0a0','#ffcc99','#fffaaa','#a8ffd0','#a0eeff',
+];
+
+let W = 800, H = 500;
+const S = {
+  frames: [], undos: [], redos: [],
+  cur: 0,
+  fps: 12, playing: false, playTimer: null,
+  tool: 'round',
+  color: '#ffffff',
+  size: 8, opacity: 1, hardness: 0.8, spacing: 15,
+  onion: true, onionPrev: 2, onionNext: 1, onionOpacity: 0.4,
+  symX: false, symY: false,
+  showGrid: false, gridSize: 32,
+  isDrawing: false,
+  lastX: 0, lastY: 0, lastDist: 0,
+  lineStart: null,
+  recentColors: [],
+};
+
+/* ═══════════════════════════════════════════
+   CANVAS ELEMENTS
+═══════════════════════════════════════════ */
+const checkerC  = document.getElementById('checkerCanvas');
+const onionC    = document.getElementById('onionCanvas');
+const gridC     = document.getElementById('gridCanvas');
+const drawC     = document.getElementById('drawCanvas');
+const previewC  = document.getElementById('previewCanvas');
+const bpC       = document.getElementById('brushPreviewCanvas');
+const cStack    = document.getElementById('cStack');
+const brushCursor = document.getElementById('brushCursor');
+
+const checkerX = checkerC.getContext('2d');
+const onionX   = onionC.getContext('2d');
+const gridX    = gridC.getContext('2d');
+const drawX    = drawC.getContext('2d');
+const previewX = previewC.getContext('2d');
+const bpX      = bpC.getContext('2d');
+
+const tmpC = document.createElement('canvas');
+const tmpX = tmpC.getContext('2d');
+
+/* ═══════════════════════════════════════════
+   INIT & RESIZE
+═══════════════════════════════════════════ */
+function setCanvasSize(w, h) {
+  W = w; H = h;
+  [checkerC, onionC, gridC, drawC, previewC, tmpC].forEach(c => { c.width = w; c.height = h; });
+  cStack.style.width  = w + 'px';
+  cStack.style.height = h + 'px';
+  drawChecker();
+  rescale();
+}
+
+function drawChecker() {
+  const sz = 10;
+  for (let y = 0; y < H; y += sz)
+    for (let x = 0; x < W; x += sz) {
+      checkerX.fillStyle = ((x+y)/sz) % 2 === 0 ? '#1e1e26' : '#16161e';
+      checkerX.fillRect(x, y, sz, sz);
+    }
+}
+
+function rescale() {
+  const ca = document.getElementById('canvasArea');
+  const aw = ca.clientWidth - 48, ah = ca.clientHeight - 48;
+  const sc = Math.min(aw/W, ah/H, 1.5);
+  cStack.style.transform = `scale(${sc})`;
+  cStack.style.transformOrigin = 'center center';
+}
+
+window.addEventListener('resize', rescale);
+
+/* ═══════════════════════════════════════════
+   FRAMES
+═══════════════════════════════════════════ */
+function emptyFrame() { return drawX.createImageData(W, H); }
+function cloneFrame(id) { return new ImageData(new Uint8ClampedArray(id.data), id.width, id.height); }
+
+function saveFrame() {
+  if (S.cur >= 0 && S.cur < S.frames.length) {
+    S.frames[S.cur] = drawX.getImageData(0, 0, W, H);
+    renderThumb(S.cur);
+  }
+}
+
+function switchFrame(i) {
+  saveFrame();
+  S.cur = i;
+  drawX.clearRect(0, 0, W, H);
+  if (S.frames[i]) drawX.putImageData(S.frames[i], 0, 0);
+  renderOnion();
+  updateBadge();
+  highlightThumb(i);
+}
+
+function addFrame(after = S.cur, src = null) {
+  const data = src ? cloneFrame(src) : emptyFrame();
+  const idx = after + 1;
+  S.frames.splice(idx, 0, data);
+  S.undos.splice(idx, 0, []);
+  S.redos.splice(idx, 0, []);
+  switchFrame(idx);
+  buildTimeline();
+}
+
+function dupFrame() { saveFrame(); addFrame(S.cur, S.frames[S.cur]); }
+
+function delFrame() {
+  if (S.frames.length <= 1) { toast('Need at least 1 frame'); return; }
+  S.frames.splice(S.cur, 1);
+  S.undos.splice(S.cur, 1);
+  S.redos.splice(S.cur, 1);
+  const ni = Math.min(S.cur, S.frames.length - 1);
+  S.cur = -1;
+  switchFrame(ni);
+  buildTimeline();
+}
+
+function moveFrame(dir) {
+  saveFrame();
+  const j = S.cur + dir;
+  if (j < 0 || j >= S.frames.length) return;
+  [S.frames[S.cur], S.frames[j]] = [S.frames[j], S.frames[S.cur]];
+  [S.undos[S.cur],  S.undos[j]]  = [S.undos[j],  S.undos[S.cur]];
+  [S.redos[S.cur],  S.redos[j]]  = [S.redos[j],  S.redos[S.cur]];
+  switchFrame(j);
+  buildTimeline();
+}
+
+/* ═══════════════════════════════════════════
+   UNDO / REDO
+═══════════════════════════════════════════ */
+const UNDO_MAX = 20;
+function pushUndo() {
+  const snap = drawX.getImageData(0, 0, W, H);
+  S.undos[S.cur].push(snap);
+  if (S.undos[S.cur].length > UNDO_MAX) S.undos[S.cur].shift();
+  S.redos[S.cur] = [];
+}
+function undo() {
+  if (!S.undos[S.cur]?.length) { toast('Nothing to undo'); return; }
+  S.redos[S.cur].push(drawX.getImageData(0, 0, W, H));
+  const p = S.undos[S.cur].pop();
+  drawX.putImageData(p, 0, 0);
+  S.frames[S.cur] = cloneFrame(p);
+  renderThumb(S.cur);
+}
+function redo() {
+  if (!S.redos[S.cur]?.length) { toast('Nothing to redo'); return; }
+  S.undos[S.cur].push(drawX.getImageData(0, 0, W, H));
+  const p = S.redos[S.cur].pop();
+  drawX.putImageData(p, 0, 0);
+  S.frames[S.cur] = cloneFrame(p);
+  renderThumb(S.cur);
+}
+
+/* ═══════════════════════════════════════════
+   BRUSH RENDERING
+═══════════════════════════════════════════ */
+function hexToRgb(hex) {
+  return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+}
+
+// Brush stamp: draws one brush mark at (x,y) on a given context
+function stamp(ctx, x, y) {
+  const r = S.size / 2;
+  const isErase = S.tool === 'eraser';
+  ctx.save();
+  ctx.globalAlpha = S.opacity;
+  ctx.globalCompositeOperation = isErase ? 'destination-out' : 'source-over';
+
+  switch (S.tool) {
+    case 'round':
+    case 'eraser': {
+      ctx.fillStyle = S.color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'pencil': {
+      // Rough semi-transparent strokes with noise
+      ctx.fillStyle = S.color;
+      const [rr,rg,rb] = hexToRgb(S.color);
+      for (let i = 0; i < 6; i++) {
+        const ox = (Math.random() - 0.5) * r * 0.8;
+        const oy = (Math.random() - 0.5) * r * 0.8;
+        const sr = r * (0.4 + Math.random() * 0.6);
+        ctx.globalAlpha = S.opacity * (0.4 + Math.random() * 0.6);
+        ctx.beginPath();
+        ctx.arc(x + ox, y + oy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'soft': {
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0,   S.color);
+      grad.addColorStop(S.hardness * 0.01 + 0.01, S.color);
+      const [rr,rg,rb] = hexToRgb(S.color);
+      grad.addColorStop(1, `rgba(${rr},${rg},${rb},0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'marker': {
+      ctx.globalAlpha = S.opacity * 0.25;
+      ctx.globalCompositeOperation = 'multiply';
+      // Fallback for multiply on dark backgrounds
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = S.opacity * 0.3;
+      ctx.fillStyle = S.color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'spray': {
+      const [rr,rg,rb] = hexToRgb(S.color);
+      const dots = Math.max(8, S.size * 2);
+      for (let i = 0; i < dots; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist  = Math.random() * r;
+        const dx = x + Math.cos(angle) * dist;
+        const dy = y + Math.sin(angle) * dist;
+        ctx.globalAlpha = S.opacity * (0.3 + Math.random() * 0.7);
+        ctx.fillStyle = S.color;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 1 + Math.random() * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'calligraphy': {
+      ctx.fillStyle = S.color;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4); // 45°
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'pixel': {
+      const px = Math.floor(x / S.size) * S.size;
+      const py = Math.floor(y / S.size) * S.size;
+      ctx.fillStyle = S.color;
+      ctx.globalAlpha = S.opacity;
+      ctx.fillRect(px, py, S.size, S.size);
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+// Interpolated stroke between two points
+function strokeBetween(ctx, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const step = Math.max(1, S.size * (S.spacing / 100));
+  let d = 0;
+  while (d <= dist) {
+    const t = dist === 0 ? 0 : d / dist;
+    const cx = x1 + dx * t;
+    const cy = y1 + dy * t;
+    stamp(ctx, cx, cy);
+    if (S.symX) stamp(ctx, W - cx, cy);
+    if (S.symY) stamp(ctx, cx, H - cy);
+    if (S.symX && S.symY) stamp(ctx, W - cx, H - cy);
+    d += step;
+  }
+}
+
+/* ═══════════════════════════════════════════
+   BRUSH PREVIEW
+═══════════════════════════════════════════ */
+function updateBrushPreview() {
+  bpX.clearRect(0, 0, 196, 46);
+  const cx = 98, cy = 23;
+  const r = Math.min(S.size / 2, 20);
+  const oldTool = S.tool;
+
+  // Mini preview using current settings
+  bpX.save();
+  bpX.globalAlpha = S.opacity;
+  bpX.globalCompositeOperation = 'source-over';
+
+  if (S.tool === 'eraser') {
+    bpX.strokeStyle = '#555';
+    bpX.lineWidth = 1;
+    bpX.setLineDash([3,3]);
+    bpX.beginPath();
+    bpX.arc(cx, cy, r, 0, Math.PI * 2);
+    bpX.stroke();
+  } else {
+    // Draw a preview stroke
+    for (let i = -60; i <= 60; i += Math.max(1, S.size * S.spacing / 100)) {
+      const px = cx + i;
+      const py = cy + Math.sin(i * 0.08) * 14;
+      stamp(bpX, px, py);
+    }
+  }
+  bpX.restore();
+}
+
+/* ═══════════════════════════════════════════
+   ONION SKINNING
+═══════════════════════════════════════════ */
+function renderOnion() {
+  onionX.clearRect(0, 0, W, H);
+  if (!S.onion) return;
+  const totalP = Math.min(S.onionPrev, S.cur);
+  const totalN = Math.min(S.onionNext, S.frames.length - 1 - S.cur);
+  for (let i = totalP; i >= 1; i--) tintFrame(S.frames[S.cur - i], 'rgba(255,70,50,1)', S.onionOpacity * Math.pow(0.6, i-1));
+  for (let i = 1; i <= totalN; i++) tintFrame(S.frames[S.cur + i], 'rgba(50,130,255,1)', S.onionOpacity * Math.pow(0.6, i-1));
+}
+
+function tintFrame(imgData, color, alpha) {
+  if (!imgData || alpha <= 0) return;
+  tmpX.clearRect(0, 0, W, H);
+  tmpX.putImageData(imgData, 0, 0);
+  tmpX.save();
+  tmpX.globalCompositeOperation = 'source-atop';
+  tmpX.fillStyle = color;
+  tmpX.globalAlpha = 0.65;
+  tmpX.fillRect(0, 0, W, H);
+  tmpX.restore();
+  onionX.save();
+  onionX.globalAlpha = alpha;
+  onionX.drawImage(tmpC, 0, 0);
+  onionX.restore();
+}
+
+/* ═══════════════════════════════════════════
+   GRID
+═══════════════════════════════════════════ */
+function renderGrid() {
+  gridX.clearRect(0, 0, W, H);
+  if (!S.showGrid) return;
+  gridX.save();
+  gridX.strokeStyle = 'rgba(255,255,255,0.1)';
+  gridX.lineWidth = 1;
+  for (let x = S.gridSize; x < W; x += S.gridSize) {
+    gridX.beginPath(); gridX.moveTo(x, 0); gridX.lineTo(x, H); gridX.stroke();
+  }
+  for (let y = S.gridSize; y < H; y += S.gridSize) {
+    gridX.beginPath(); gridX.moveTo(0, y); gridX.lineTo(W, y); gridX.stroke();
+  }
+  gridX.restore();
+}
+
+/* ═══════════════════════════════════════════
+   FLOOD FILL
+═══════════════════════════════════════════ */
+function hexToRgba(hex) {
+  const [r,g,b] = hexToRgb(hex);
+  return [r,g,b,255];
+}
+function colorMatch(d, i, tr,tg,tb,ta, tol=32) {
+  return Math.abs(d[i]-tr)<=tol && Math.abs(d[i+1]-tg)<=tol && Math.abs(d[i+2]-tb)<=tol && Math.abs(d[i+3]-ta)<=tol;
+}
+function floodFill(sx, sy, hex) {
+  const imgData = drawX.getImageData(0, 0, W, H);
+  const d = imgData.data;
+  const i0 = (sy*W+sx)*4;
+  const [tr,tg,tb,ta] = [d[i0],d[i0+1],d[i0+2],d[i0+3]];
+  const [fr,fg,fb,fa] = hexToRgba(hex);
+  if (tr===fr&&tg===fg&&tb===fb&&ta===fa) return;
+  const vis = new Uint8Array(W*H);
+  const q = [sy*W+sx]; vis[sy*W+sx]=1;
+  while (q.length) {
+    const p = q.pop(), x=p%W, y=(p/W)|0, i=p*4;
+    if (!colorMatch(d,i,tr,tg,tb,ta)) continue;
+    d[i]=fr; d[i+1]=fg; d[i+2]=fb; d[i+3]=fa;
+    for (const n of [x>0?p-1:-1, x<W-1?p+1:-1, y>0?p-W:-1, y<H-1?p+W:-1])
+      if (n>=0 && !vis[n]) { vis[n]=1; q.push(n); }
+  }
+  drawX.putImageData(imgData, 0, 0);
+}
+
+/* ═══════════════════════════════════════════
+   COLOR
+═══════════════════════════════════════════ */
+function setColor(hex) {
+  S.color = hex;
+  document.getElementById('colorPicker').value = hex;
+  document.getElementById('hexInput').value = hex;
+  document.getElementById('colorSwatch').style.background = hex;
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('active', s.dataset.color === hex));
+  updateBrushPreview();
+}
+function addRecent(hex) {
+  S.recentColors = [hex, ...S.recentColors.filter(c=>c!==hex)].slice(0,8);
+  renderRecent();
+}
+function renderRecent() {
+  const g = document.getElementById('recentGrid');
+  g.innerHTML = '';
+  S.recentColors.forEach(c => {
+    const s = document.createElement('div');
+    s.className = 'sw'; s.style.background = c; s.title = c;
+    s.addEventListener('click', () => setColor(c));
+    g.appendChild(s);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   POINTER EVENTS
+═══════════════════════════════════════════ */
+function getPos(e) {
+  const rect = drawC.getBoundingClientRect();
+  const sx = W / rect.width, sy = H / rect.height;
+  const src = e.touches ? e.touches[0] : e;
+  return { x: (src.clientX - rect.left)*sx, y: (src.clientY - rect.top)*sy };
+}
+
+function onDown(e) {
+  e.preventDefault();
+  if (S.playing) return;
+  const {x,y} = getPos(e);
+
+  if (S.tool === 'pick') { pickColor(x,y); return; }
+  if (S.tool === 'fill') { pushUndo(); floodFill(Math.round(x),Math.round(y),S.color); finishStroke(); return; }
+
+  S.isDrawing = true;
+  S.lastX = x; S.lastY = y; S.lastDist = 0;
+  S.lineStart = {x,y};
+
+  if (['round','pencil','soft','marker','spray','calligraphy','pixel','eraser'].includes(S.tool)) {
+    pushUndo();
+    stamp(drawX, x, y);
+    if (S.symX) stamp(drawX, W-x, y);
+    if (S.symY) stamp(drawX, x, H-y);
+    if (S.symX && S.symY) stamp(drawX, W-x, H-y);
+  }
+}
+
+function onMove(e) {
+  e.preventDefault();
+  const {x,y} = getPos(e);
+  const src = e.touches ? e.touches[0] : e;
+
+  // Status bar
+  document.getElementById('statusBar').textContent = `x:${Math.round(x)} y:${Math.round(y)}`;
+
+  // Brush cursor
+  const rect = drawC.getBoundingClientRect();
+  const sc = W / rect.width;
+  const pxSz = S.size / sc;
+  brushCursor.style.width  = pxSz + 'px';
+  brushCursor.style.height = pxSz + 'px';
+  brushCursor.style.left   = src.clientX + 'px';
+  brushCursor.style.top    = src.clientY + 'px';
+
+  if (!S.isDrawing) return;
+
+  if (['round','pencil','soft','marker','spray','calligraphy','pixel','eraser'].includes(S.tool)) {
+    strokeBetween(drawX, S.lastX, S.lastY, x, y);
+    S.lastX = x; S.lastY = y;
+  } else if (S.tool === 'line' || S.tool === 'rect') {
+    previewX.clearRect(0,0,W,H);
+    previewX.save();
+    previewX.globalAlpha = S.opacity;
+    previewX.strokeStyle = S.color;
+    previewX.lineWidth = S.size;
+    previewX.lineCap = 'round';
+    previewX.lineJoin = 'round';
+    if (S.tool === 'line') {
+      previewX.beginPath();
+      previewX.moveTo(S.lineStart.x, S.lineStart.y);
+      previewX.lineTo(x, y);
+      previewX.stroke();
+    } else {
+      previewX.strokeRect(
+        Math.min(S.lineStart.x,x), Math.min(S.lineStart.y,y),
+        Math.abs(x-S.lineStart.x), Math.abs(y-S.lineStart.y)
+      );
+    }
+    previewX.restore();
+  }
+}
+
+function onUp(e) {
+  if (!S.isDrawing) return;
+  S.isDrawing = false;
+  const {x,y} = getPos(e);
+
+  if (S.tool === 'line' || S.tool === 'rect') {
+    previewX.clearRect(0,0,W,H);
+    pushUndo();
+    drawX.save();
+    drawX.globalAlpha = S.opacity;
+    drawX.strokeStyle = S.color;
+    drawX.lineWidth = S.size;
+    drawX.lineCap = 'round';
+    drawX.lineJoin = 'round';
+    if (S.tool === 'line') {
+      drawX.beginPath();
+      drawX.moveTo(S.lineStart.x, S.lineStart.y);
+      drawX.lineTo(x, y);
+      drawX.stroke();
+    } else {
+      drawX.strokeRect(
+        Math.min(S.lineStart.x,x), Math.min(S.lineStart.y,y),
+        Math.abs(x-S.lineStart.x), Math.abs(y-S.lineStart.y)
+      );
+    }
+    drawX.restore();
+  }
+  finishStroke();
+}
+
+function finishStroke() {
+  S.frames[S.cur] = drawX.getImageData(0,0,W,H);
+  renderThumb(S.cur);
+}
+
+function pickColor(x,y) {
+  const p = drawX.getImageData(Math.round(x),Math.round(y),1,1).data;
+  const hex = '#'+[p[0],p[1],p[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+  setColor(hex); addRecent(hex);
+  toast('Picked: '+hex);
+}
+
+/* ═══════════════════════════════════════════
+   DRAW CANVAS EVENTS
+═══════════════════════════════════════════ */
+drawC.addEventListener('mousedown',  onDown);
+drawC.addEventListener('mousemove',  onMove);
+drawC.addEventListener('mouseup',    onUp);
+drawC.addEventListener('mouseleave', () => {
+  brushCursor.style.display = 'none';
+  if (S.isDrawing && ['round','pencil','soft','marker','spray','calligraphy','pixel','eraser'].includes(S.tool)) {
+    S.isDrawing = false; finishStroke();
+  }
+});
+drawC.addEventListener('mouseenter', () => {
+  if (!['fill','pick','line','rect'].includes(S.tool))
+    brushCursor.style.display = 'block';
+  else brushCursor.style.display = 'none';
+});
+drawC.addEventListener('touchstart', onDown, {passive:false});
+drawC.addEventListener('touchmove',  onMove, {passive:false});
+drawC.addEventListener('touchend',   onUp,   {passive:false});
+
+/* ═══════════════════════════════════════════
+   PLAYBACK
+═══════════════════════════════════════════ */
+function play() {
+  if (S.frames.length < 2) { toast('Need more frames to play'); return; }
+  saveFrame();
+  S.playing = true;
+  document.getElementById('playBtn').textContent = '⏸ Pause';
+  document.getElementById('playBtn').classList.add('paused');
+  S.playTimer = setInterval(() => {
+    S.cur = (S.cur + 1) % S.frames.length;
+    drawX.clearRect(0,0,W,H);
+    drawX.putImageData(S.frames[S.cur],0,0);
+    renderOnion();
+    highlightThumb(S.cur);
+    updateBadge();
+  }, 1000/S.fps);
+}
+function pause() {
+  S.playing = false;
+  clearInterval(S.playTimer);
+  document.getElementById('playBtn').textContent = '▶ Play';
+  document.getElementById('playBtn').classList.remove('paused');
+}
+function togglePlay() { S.playing ? pause() : play(); }
+
+/* ═══════════════════════════════════════════
+   EXPORT
+═══════════════════════════════════════════ */
+function exportPng() {
+  saveFrame();
+  const ec = document.createElement('canvas');
+  ec.width = W; ec.height = H;
+  ec.getContext('2d').putImageData(S.frames[S.cur],0,0);
+  const a = document.createElement('a');
+  a.download = `frameforge_frame${S.cur+1}.png`;
+  a.href = ec.toDataURL('image/png');
+  a.click();
+  toast('Frame exported!');
+}
+async function exportVideo() {
+  if (S.frames.length < 2) { toast('Need more frames for video'); return; }
+  saveFrame(); toast('Exporting video...');
+  const ec = document.createElement('canvas'); ec.width=W; ec.height=H;
+  const ectx = ec.getContext('2d');
+  const type = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  const rec = new MediaRecorder(ec.captureStream(S.fps), {mimeType: type});
+  const chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = () => {
+    const blob = new Blob(chunks, {type:'video/webm'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'frameforge_animation.webm'; a.click();
+    URL.revokeObjectURL(a.href); toast('Video exported!');
+  };
+  rec.start();
+  for (const f of S.frames) {
+    ectx.clearRect(0,0,W,H); ectx.putImageData(f,0,0);
+    await new Promise(r=>setTimeout(r,1000/S.fps));
+  }
+  await new Promise(r=>setTimeout(r,200));
+  rec.stop();
+}
+
+/* ═══════════════════════════════════════════
+   TIMELINE
+═══════════════════════════════════════════ */
+function buildTimeline() {
+  const strip = document.getElementById('frameStrip');
+  strip.innerHTML = '';
+  S.frames.forEach((_,i) => {
+    const div = document.createElement('div');
+    div.className = 'f-thumb' + (i===S.cur?' active':'');
+    div.role = 'listitem';
+    const tc = document.createElement('canvas');
+    tc.width = THUMB_W; tc.height = THUMB_H;
+    const num = document.createElement('div');
+    num.className = 'f-num'; num.textContent = i+1;
+    div.appendChild(tc); div.appendChild(num);
+    div.addEventListener('click', () => { if(!S.playing) switchFrame(i); });
+    strip.appendChild(div);
+    renderThumb(i);
+  });
+  updateBadge();
+}
+
+function renderThumb(i) {
+  const thumbs = document.querySelectorAll('.f-thumb');
+  if (!thumbs[i]) return;
+  const tc = thumbs[i].querySelector('canvas');
+  const tx = tc.getContext('2d');
+  const sz=6;
+  for (let ty=0;ty<THUMB_H;ty+=sz)
+    for (let tx2=0;tx2<THUMB_W;tx2+=sz) {
+      tx.fillStyle = ((tx2+ty)/sz)%2===0?'#1e1e26':'#16161e';
+      tx.fillRect(tx2,ty,sz,sz);
+    }
+  tmpX.clearRect(0,0,W,H);
+  tmpX.putImageData(S.frames[i],0,0);
+  tx.drawImage(tmpC,0,0,W,H,0,0,THUMB_W,THUMB_H);
+}
+
+function highlightThumb(i) {
+  document.querySelectorAll('.f-thumb').forEach((t,j)=>t.classList.toggle('active',j===i));
+  const t = document.querySelectorAll('.f-thumb')[i];
+  if (t) t.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+}
+
+function updateBadge() {
+  document.getElementById('frameBadge').innerHTML =
+    `Frame <strong>${S.cur+1}</strong> / ${S.frames.length}`;
+}
+
+/* ═══════════════════════════════════════════
+   PALETTE
+═══════════════════════════════════════════ */
+function buildPalette() {
+  const g = document.getElementById('palette');
+  PALETTE.forEach(c => {
+    const s = document.createElement('div');
+    s.className='sw'; s.dataset.color=c; s.style.background=c; s.title=c;
+    s.addEventListener('click', () => { setColor(c); addRecent(c); });
+    g.appendChild(s);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   TOOL SELECT
+═══════════════════════════════════════════ */
+function selectTool(t) {
+  S.tool = t;
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.toggle('active', b.dataset.tool===t));
+  // Cursor
+  drawC.style.cursor = t==='fill'?'copy' : t==='pick'?'crosshair' : 'none';
+  brushCursor.style.display = ['fill','pick','line','rect'].includes(t) ? 'none' : 'block';
+  updateBrushPreview();
+}
+
+/* ═══════════════════════════════════════════
+   NEW / CLEAR
+═══════════════════════════════════════════ */
+function newProject() {
+  if (!confirm('Start new project? Unsaved work will be lost.')) return;
+  pause();
+  S.frames=[]; S.undos=[]; S.redos=[]; S.cur=-1;
+  drawX.clearRect(0,0,W,H); onionX.clearRect(0,0,W,H);
+  addFrame(-1); toast('New project!');
+}
+function clearFrame() {
+  pushUndo(); drawX.clearRect(0,0,W,H); finishStroke();
+}
+
+/* ═══════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════ */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ═══════════════════════════════════════════
+   TOOL BUTTONS
+═══════════════════════════════════════════ */
+document.querySelectorAll('.tool-btn').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
+
+/* ═══════════════════════════════════════════
+   TOPBAR CONTROLS
+═══════════════════════════════════════════ */
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+document.getElementById('prevBtn').addEventListener('click', ()=>{pause();switchFrame(Math.max(0,S.cur-1));});
+document.getElementById('nextBtn').addEventListener('click', ()=>{pause();switchFrame(Math.min(S.frames.length-1,S.cur+1));});
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('redoBtn').addEventListener('click', redo);
+document.getElementById('newBtn').addEventListener('click', newProject);
+document.getElementById('clearBtn').addEventListener('click', clearFrame);
+document.getElementById('fpsSlider').addEventListener('input', function(){
+  S.fps = +this.value; document.getElementById('fpsVal').textContent=this.value;
+  if(S.playing){pause();play();}
+});
+document.getElementById('onionToggle').addEventListener('change', function(){
+  S.onion=this.checked;
+  document.getElementById('onionPill').classList.toggle('on',this.checked);
+  renderOnion();
+});
+document.getElementById('kbdBtn').addEventListener('click',()=>document.getElementById('kbd-panel').classList.toggle('show'));
+
+/* ═══════════════════════════════════════════
+   SIDEBAR SLIDERS
+═══════════════════════════════════════════ */
+function sl(id, valId, scale, key, cb) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', function(){
+    const v = scale ? this.value / scale : +this.value;
+    S[key] = v;
+    document.getElementById(valId).textContent = this.value;
+    if (cb) cb(v);
+    updateBrushPreview();
+  });
+}
+sl('sizeSlider',    'sizeVal',   null, 'size');
+sl('opacSlider',    'opacVal',   100,  'opacity');
+sl('hardSlider',    'hardVal',   100,  'hardness');
+sl('spaceSlider',   'spaceVal',  null, 'spacing');
+sl('onionOpacSlider','onionOpacVal',100,'onionOpacity',()=>renderOnion());
+sl('gridSizeSlider','gridSizeVal',null,'gridSize',()=>renderGrid());
+
+/* ═══════════════════════════════════════════
+   COLOR CONTROLS
+═══════════════════════════════════════════ */
+document.getElementById('colorPicker').addEventListener('input', function(){setColor(this.value);});
+document.getElementById('colorPicker').addEventListener('change', function(){addRecent(this.value);});
+document.getElementById('hexInput').addEventListener('change', function(){
+  const v=this.value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)){setColor(v);addRecent(v);}
+});
+
+/* ═══════════════════════════════════════════
+   TOGGLES
+═══════════════════════════════════════════ */
+document.getElementById('symXToggle').addEventListener('change', function(){S.symX=this.checked;});
+document.getElementById('symYToggle').addEventListener('change', function(){S.symY=this.checked;});
+document.getElementById('gridToggle').addEventListener('change', function(){S.showGrid=this.checked;renderGrid();});
+
+/* ═══════════════════════════════════════════
+   ONION SETTINGS
+═══════════════════════════════════════════ */
+document.getElementById('onionPrevN').addEventListener('change', function(){S.onionPrev=+this.value;renderOnion();});
+document.getElementById('onionNextN').addEventListener('change', function(){S.onionNext=+this.value;renderOnion();});
+
+/* ═══════════════════════════════════════════
+   TIMELINE CONTROLS
+═══════════════════════════════════════════ */
+document.getElementById('addFrameBtn').addEventListener('click', ()=>addFrame(S.cur));
+document.getElementById('dupFrameBtn').addEventListener('click', dupFrame);
+document.getElementById('delFrameBtn').addEventListener('click', delFrame);
+document.getElementById('mvLeftBtn').addEventListener('click',  ()=>moveFrame(-1));
+document.getElementById('mvRightBtn').addEventListener('click', ()=>moveFrame(1));
+document.getElementById('exportPngBtn').addEventListener('click', exportPng);
+document.getElementById('exportVidBtn').addEventListener('click', exportVideo);
+
+/* ═══════════════════════════════════════════
+   CANVAS SIZE
+═══════════════════════════════════════════ */
+document.getElementById('applyCanvasBtn').addEventListener('click', ()=>{
+  const [nw,nh] = document.getElementById('canvasSizeSelect').value.split('x').map(Number);
+  if (!confirm(`Resize to ${nw}×${nh}? All frames will be cleared.`)) return;
+  pause();
+  setCanvasSize(nw,nh);
+  S.frames=[]; S.undos=[]; S.redos=[]; S.cur=-1;
+  addFrame(-1);
+  toast(`Canvas: ${nw}×${nh}`);
+});
+
+/* ═══════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+═══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA') return;
+
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key==='z') { e.preventDefault(); undo(); return; }
+    if (e.key==='y'||(e.shiftKey&&e.key==='Z')) { e.preventDefault(); redo(); return; }
+    if (e.key==='n') { e.preventDefault(); newProject(); return; }
+  }
+
+  switch(e.key) {
+    case 'b': case 'B': selectTool('round'); break;
+    case 'e': case 'E': selectTool('eraser'); break;
+    case 'f': case 'F': selectTool('fill'); break;
+    case 'l': case 'L': selectTool('line'); break;
+    case 'r': case 'R': selectTool('rect'); break;
+    case 'i': case 'I': selectTool('pick'); break;
+    case ' ':
+      e.preventDefault(); togglePlay(); break;
+    case ',': pause(); switchFrame(Math.max(0,S.cur-1)); break;
+    case '.': pause(); switchFrame(Math.min(S.frames.length-1,S.cur+1)); break;
+    case 'a': case 'A': addFrame(S.cur); break;
+    case 'd': case 'D': dupFrame(); break;
+    case 'x': case 'X': delFrame(); break;
+    case 'Delete': clearFrame(); break;
+    case '[': { const s=Math.max(1,S.size-2); S.size=s; document.getElementById('sizeSlider').value=s; document.getElementById('sizeVal').textContent=s; updateBrushPreview(); break; }
+    case ']': { const s=Math.min(100,S.size+2); S.size=s; document.getElementById('sizeSlider').value=s; document.getElementById('sizeVal').textContent=s; updateBrushPreview(); break; }
+  }
+});
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+let toastT;
+function toast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+function init() {
+  setCanvasSize(800, 500);
+  buildPalette();
+  setColor('#ffffff');
+  S.frames=[]; S.undos=[]; S.redos=[]; S.cur=-1;
+  addFrame(-1);
+  updateBrushPreview();
+  document.getElementById('onionPill').classList.add('on');
+  setTimeout(()=>toast('Welcome to FrameForge! Press B to draw, Space to play.'), 600);
+}
+
+init();
+</script>
+</body>
+</html>
